@@ -9,17 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-/* VOICE: هادئ وعملي، الأرقام أولًا.
-   IDEA: خريطة مترو، والمعلومة الرئيسية خط بمحطات.
-   PICTURE: خط المترو على شريط داكن مع نسبة الحفظ الكبيرة.
-   COLOUR and TYPE: أبيض/ليلي #0e1116، أزرق كهرماني أخضر أحمر، Tajawal + Figtree 800.
-   LAYOUT: عمود 820px، تبويبات سفلية للجوال وعلوية للشاشات الواسعة. */
 :root{color-scheme:light dark;
  --bg:light-dark(#fff,#0e1116);--ink:light-dark(#0b0d12,#eef1f6);
  --mut:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e4e6ec,#262c37);
  --card:light-dark(#f4f5f8,#161b23);--hero:light-dark(#0b0d12,#05070a);
  --b:#0a5cff;--a:#ffb400;--g:#00a05a;--r:#e6261f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:400 16px/1.6 Tajawal,system-ui,sans-serif;padding-bottom:76px}
@@ -156,10 +150,10 @@ th{color:var(--mut);font-weight:700}
 <div class="ov" id="ov"><div class="card"><h3 id="ovT"></h3><p id="ovB"></p><div class="row"><button class="btn" id="ovNo">إلغاء</button><button class="btn pri" id="ovYes">تأكيد</button></div></div></div>
 
 <script>
-/* ===== الإعدادات: الصق هنا بيانات مشروعك من Supabase ← Project Settings ← API ===== */
-const SUPABASE_URL = "";       // مثال: https://abcd1234.supabase.co
-const SUPABASE_ANON_KEY = "";  // المفتاح العام anon public فقط
-/* ================================================================================== */
+/* ===== إعدادات Supabase (المفتاح العام فقط) ===== */
+const SUPABASE_URL = "https://nbaxrzdlhkzmenaunrme.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_9AScsnLs24V8cU7KiWvEDQ_1kmpVhJr";
+/* ================================================ */
 
 const VERBS = [
  ["go","went","gone","يذهب"],["eat","ate","eaten","يأكل"],["drink","drank","drunk","يشرب"],
@@ -248,7 +242,7 @@ function speak(t){
  const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.85;speechSynthesis.speak(u);
 }
 
-/* ===== الهيرو: خط المترو ===== */
+/* ===== الهيرو ===== */
 function bestQuizPct(){
  const last=state.quizzes.slice(-5);
  if(!last.length)return 0;
@@ -257,8 +251,7 @@ function bestQuizPct(){
 function renderHero(){
  const v=VERBS.filter(x=>state.learned.has(x.k)).length, a=ADJS.filter(x=>state.learned.has(x.k)).length;
  const q=bestQuizPct(), total=ALL.length, pct=Math.round((v+a)/total*100);
- const name=profile&&profile.full_name?`نسبة حفظك يا ${esc(profile.full_name)}`:"نسبة حفظك";
- $("heroLead").innerHTML=name;
+ $("heroLead").innerHTML=profile&&profile.full_name?`نسبة حفظك يا ${esc(profile.full_name)}`:"نسبة حفظك";
  $("heroPct").textContent=pct;
  $("heroSum").innerHTML=`حفظت <span class="n">${v+a}</span> من <span class="n">${total}</span> كلمة${state.quizzes.length?`، ومعدل آخر اختباراتك <span class="n">${q}%</span>`:"، وما سويت اختبار للحين"}`;
  const segs=[["الأفعال",v,VERBS.length,"var(--b)"],["الصفات",a,ADJS.length,"var(--a)"],["الاختبارات",q,100,"var(--g)"]];
@@ -372,8 +365,8 @@ $("quiz").addEventListener("click",e=>{
 async function renderMe(){
  const el=$("me");
  if(!sb){
-  el.innerHTML=`<div class="grp" style="--c:var(--a)"><h2>الحسابات غير مفعّلة</h2>
-  <p>تقدّمك الحين محفوظ على هذا الجهاز فقط. لتفعيل الحسابات وحفظ التقدّم في السحابة، الصق رابط مشروع Supabase والمفتاح العام في أعلى كود الصفحة.</p></div>`;
+  el.innerHTML=`<div class="grp" style="--c:var(--a)"><h2>الحسابات غير متاحة</h2>
+  <p>تقدّمك الحين محفوظ على هذا الجهاز فقط. تأكد من اتصالك بالإنترنت وحدّث الصفحة.</p></div>`;
   return;
  }
  if(!user){
@@ -392,10 +385,10 @@ async function renderMe(){
    e.preventDefault();const m=$("aMsg"),go=$("aGo");go.disabled=true;m.style.setProperty("--c","var(--b)");m.textContent="لحظة…";
    const email=$("aE").value.trim(),password=$("aP").value;
    const r=mode==="up"
-    ?await sb.auth.signUp({email,password,options:{data:{full_name:$("aN").value.trim()}}})
+    ?await sb.auth.signUp({email,password,options:{data:{full_name:$("aN").value.trim()},emailRedirectTo:location.href.split("#")[0]}})
     :await sb.auth.signInWithPassword({email,password});
    go.disabled=false;
-   if(r.error){m.style.setProperty("--c","var(--r)");m.textContent=r.error.message.includes("Invalid login")?"الإيميل أو كلمة المرور غلط.":r.error.message;return;}
+   if(r.error){m.style.setProperty("--c","var(--r)");m.textContent=r.error.message.includes("Invalid login")?"الإيميل أو كلمة المرور غلط.":r.error.message.includes("not confirmed")?"أكّد إيميلك أول من الرابط اللي وصلك.":r.error.message;return;}
    if(mode==="up"&&!r.data.session){m.style.setProperty("--c","var(--g)");m.textContent="تم! افتح إيميلك واضغط رابط التأكيد، وبعدها سجّل دخول.";}
   };
   return;
